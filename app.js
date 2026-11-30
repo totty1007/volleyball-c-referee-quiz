@@ -1056,7 +1056,7 @@
     const best = loadExamBest();
     const secHtml = EXAM.sections.map((sec, si) => {
       const fig = sec.figure && EXAM_FIGURES && EXAM_FIGURES[sec.figure]
-        ? `<div class="exam-figure">${EXAM_FIGURES[sec.figure]}</div>` : "";
+        ? `<div class="exam-figure" data-zoom="1" role="button" tabindex="0" aria-label="図を拡大">${EXAM_FIGURES[sec.figure]}<span class="exam-figure-hint">🔍 図をタップで拡大</span></div>` : "";
       const blocks = sec.blocks.map((b, bi) =>
         `<div class="exam-block">${renderExamBlock(sec, b, si, bi)}</div>`).join("");
       const passage = sec.passage
@@ -1912,5 +1912,33 @@
     setupFloatingHome();
     setupRefreshButton();
     init();
+  });
+})();
+
+// 模擬審査会の図をタップで全画面拡大(375px幅でも文字・空欄が読めるように)
+(function () {
+  function openFigZoom(fig) {
+    const svg = fig.querySelector("svg");
+    if (!svg) return;
+    const ov = document.createElement("div");
+    ov.className = "fig-zoom-overlay";
+    ov.innerHTML = '<div class="fig-zoom-bar"><span>横にスクロール/ピンチで拡大できます</span>' +
+      '<button type="button" class="fig-zoom-close">閉じる</button></div><div class="fig-zoom-body"></div>';
+    ov.querySelector(".fig-zoom-body").appendChild(svg.cloneNode(true));
+    const close = () => ov.remove();
+    ov.querySelector(".fig-zoom-close").addEventListener("click", close);
+    document.addEventListener("keydown", function esc(e) {
+      if (e.key === "Escape") { close(); document.removeEventListener("keydown", esc); }
+    });
+    document.body.appendChild(ov);
+  }
+  document.addEventListener("click", function (e) {
+    const fig = e.target.closest && e.target.closest(".exam-figure[data-zoom]");
+    if (fig) openFigZoom(fig);
+  });
+  document.addEventListener("keydown", function (e) {
+    if ((e.key === "Enter" || e.key === " ") && e.target.matches && e.target.matches(".exam-figure[data-zoom]")) {
+      e.preventDefault(); openFigZoom(e.target);
+    }
   });
 })();
